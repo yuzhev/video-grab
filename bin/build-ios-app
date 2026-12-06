@@ -1,0 +1,28 @@
+#!/bin/sh
+# 在这台 Mac 上用 Xcode 编 iPhone 安装包（不签名，用全能签装），直接放到网站上（App 里的「更新」按钮从这里下）。
+# 本人 12-05 装了 Xcode，以后不用等 GitHub 云端编译。云端那套（bin/update-ios-app）留着备用。
+# 用法：bin/build-ios-app
+set -e
+REPO="$(cd "$(dirname "$0")/.." && pwd)/ios"
+APP="$(cd "$(dirname "$0")/.." && pwd)/data/app"
+WORK="$REPO/.local-build"
+# 版本号：比网站上现有的大 1（云端编的用的是 GitHub 的编号，接着往上加）
+OLD=$(plutil -extract build raw "$APP/version.json" 2>/dev/null || echo 0)
+BUILD=$((OLD + 1))
+cd "$REPO"
+xcodegen generate -q
+rm -rf "$WORK"
+set -o pipefail 2>/dev/null || true
+xcodebuild -project VideoGrab.xcodeproj -scheme VideoGrab -configuration Release \
+  -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$WORK/dd" \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CURRENT_PROJECT_VERSION=$BUILD build > "$WORK.log" 2>&1 \
+  || { tail -30 "$WORK.log"; echo "编译没过，完整记录在 $WORK.log"; exit 1; }
+mkdir -p "$WORK/out/Payload" "$APP"
+cp -R "$WORK/dd/Build/Products/Release-iphoneos/VideoGrab.app" "$WORK/out/Payload/"
+(cd "$WORK/out" && zip -qry app.ipa Payload)
+SIZE=$(stat -f %z "$WORK/out/app.ipa")
+mv "$WORK/out/app.ipa" "$APP/VideoGrab_no_sign.ipa"
+printf '{"build":%s,"size":%s,"commit":"local-%s"}\n' "$BUILD" "$SIZE" "$(git rev-parse --short HEAD)" > "$APP/version.json.tmp"
+mv "$APP/version.json.tmp" "$APP/version.json"
+rm -rf "$WORK"
+echo "已放上网站：第 $BUILD 版，$SIZE 字节（本机编译）"

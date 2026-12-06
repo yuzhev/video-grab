@@ -1,0 +1,14 @@
+{
+  "name": "视频下载",
+  "short_name": "视频下载",
+  "description": "贴抖音、小红书、B站链接，下最清楚的原片",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0c10",
+  "theme_color": "#0b0c10",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

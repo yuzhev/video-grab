@@ -1,0 +1,24 @@
+# XcodeGen 配置：在 GitHub 的云端 Mac 上生成 Xcode 工程再编译（本机不用装 Xcode）
+name: VideoGrab
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  VideoGrab:
+    type: application
+    platform: iOS
+    sources: [VideoGrab]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.videograb
+        PRODUCT_NAME: VideoGrab
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: VideoGrab/Info.plist
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGN_IDENTITY: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

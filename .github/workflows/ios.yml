@@ -1,0 +1,34 @@
+# 在 GitHub 的云端 Mac 上编出不签名的 IPA，在 Actions 页面下载，再用自己的签名工具安装。
+name: build-ipa
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ios/**']
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: 生成 Xcode 工程
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: 编译（不签名）
+        run: |
+          set -o pipefail
+          xcodebuild -project VideoGrab.xcodeproj -scheme VideoGrab -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CURRENT_PROJECT_VERSION=${{ github.run_number }} build 2>&1 | tail -40
+      - name: 打成 IPA
+        run: |
+          mkdir -p out/Payload
+          cp -R build/Build/Products/Release-iphoneos/VideoGrab.app out/Payload/
+          cd out && zip -qry VideoGrab_no_sign.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VideoGrab_no_sign
+          path: ios/out/VideoGrab_no_sign.ipa

@@ -1,0 +1,11 @@
+node_modules/
+data/
+logs/
+.run/
+.secret/
+config.json
+.DS_Store
+ios/*.xcodeproj/
+ios/build/
+ios/out/
+ios/.local-build*

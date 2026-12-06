@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "视频下载站 · 抖音喜欢",
+  "version": "1.1.0",
+  "description": "在抖音网页里一页页读自己的「喜欢」，交给本机的视频下载站（127.0.0.1:8290）去下。只给本人用。",
+  "permissions": [],
+  "host_permissions": ["http://127.0.0.1:8290/*"],
+  "background": { "service_worker": "bg.js" },
+  "content_scripts": [
+    { "matches": ["https://www.douyin.com/*"], "js": ["main.js"], "run_at": "document_start", "world": "MAIN" },
+    { "matches": ["https://www.douyin.com/*"], "js": ["bridge.js"], "run_at": "document_start" }
+  ]
+}

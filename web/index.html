@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c10">
+<title>视频下载</title>
+<link rel="icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="视频下载">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="safe-top" aria-hidden="true"></div>
+<div id="app" class="app" hidden>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></span>
+      <h1>视频下载</h1>
+      <span class="plats"><i class="p-douyin">抖音</i><i class="p-xhs">小红书</i><i class="p-bilibili">B站</i><i class="p-weibo">微博</i><i class="p-x">X</i></span>
+    </div>
+    <button id="open-settings" class="icon-btn" type="button" aria-label="设置" title="设置">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
+  <form id="add" class="add">
+    <label for="link" class="sr">分享链接</label>
+    <textarea id="link" rows="1" placeholder="粘贴抖音、小红书、B站、微博、X 的链接或分享文字" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <div class="add-btns">
+      <button type="button" id="paste" class="btn primary" hidden>粘贴并下载</button>
+      <button type="submit" id="go" class="btn">下载</button>
+    </div>
+  </form>
+  <p id="add-msg" class="add-msg" hidden></p>
+  <div id="hint" class="hint" hidden></div>
+
+  <section class="watch-wrap" aria-labelledby="watch-h">
+    <div class="list-head">
+      <h2 id="watch-h">关注的主页</h2>
+      <span class="muted">有新视频自动下载 · 约 30 分钟查一次 · 北京时间晚上 10 点到早上 8 点不查</span>
+    </div>
+    <form id="watch-add" class="watch-add">
+      <label for="watch-input" class="sr">主页</label>
+      <input id="watch-input" placeholder="抖音/小红书/B站/微博/X 主页链接（B站可填 mid）" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button type="submit" id="watch-go" class="btn">关注</button>
+    </form>
+    <p id="watch-msg" class="add-msg" hidden></p>
+    <div id="watches" class="watches"></div>
+  </section>
+
+  <section class="watch-wrap" aria-labelledby="batch-h">
+    <div class="list-head">
+      <h2 id="batch-h">下载整个主页</h2>
+      <span class="muted">视频和图文都下 · 抖音超 5 分钟的视频不下 · 以前下过的不重下</span>
+    </div>
+    <form id="batch-add" class="watch-add">
+      <label for="batch-input" class="sr">主页</label>
+      <input id="batch-input" placeholder="抖音/小红书/B站/微博/X 主页链接（B站可填 mid）" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="seg" role="radiogroup" aria-label="存到哪">
+        <label><input type="radio" name="batch-dest" value="disk" checked><span>存硬盘</span></label>
+        <label><input type="radio" name="batch-dest" value="phone"><span>存手机</span></label>
+      </div>
+      <button type="submit" id="batch-go" class="btn primary">全部下载</button>
+    </form>
+    <p id="batch-dest-hint" class="b-hint"></p>
+    <p id="batch-msg" class="add-msg" hidden></p>
+    <div id="batches" class="watches"></div>
+  </section>
+
+  <section class="likes-wrap" aria-labelledby="dylikes-h">
+    <div class="list-head">
+      <h2 id="dylikes-h">抖音喜欢</h2>
+      <span class="muted">新点的喜欢自动下原画质 · 约 30 分钟看一次</span>
+    </div>
+    <div id="dylikes" class="likes"></div>
+  </section>
+
+  <section class="likes-wrap" aria-labelledby="likes-h">
+    <div class="list-head">
+      <h2 id="likes-h">小红书点赞清理</h2>
+      <span class="muted">把点过赞的全部下下来，下好一条取消一条；可以加几个账号</span>
+    </div>
+    <div id="likes" class="likes-list"></div>
+  </section>
+
+  <section class="list-wrap" aria-labelledby="list-h">
+    <div class="list-head">
+      <h2 id="list-h">下载记录</h2>
+      <span id="list-sub" class="muted">保留 7 天</span>
+    </div>
+    <div id="list" class="list"></div>
+    <div id="empty" class="empty" hidden>
+      <p>还没有视频</p>
+      <p class="muted">在抖音、小红书、B 站、微博或 X 点「分享 → 复制链接」，贴到上面就行</p>
+    </div>
+  </section>
+</div>
+
+<div id="login" class="login" hidden>
+  <form id="login-form" class="login-card">
+    <h1>视频下载</h1>
+    <div id="login-account" class="login-fields">
+      <label for="l-user">用户名</label>
+      <input id="l-user" name="username" autocomplete="username" autocapitalize="off" spellcheck="false">
+      <label for="l-pass">密码</label>
+      <input id="l-pass" name="password" type="password" autocomplete="current-password">
+    </div>
+    <div id="login-key" class="login-fields" hidden>
+      <p id="login-key-tip"></p>
+      <label for="key">口令</label>
+      <input id="key" name="key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴口令">
+    </div>
+    <button type="submit" id="login-go" class="btn primary">登录</button>
+    <p id="login-err" class="err" hidden></p>
+    <button type="button" id="login-switch" class="link-btn">用口令登录</button>
+  </form>
+</div>
+
+<div id="boot" class="boot">正在连接…</div>
+
+<aside id="settings" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="s-title">
+  <div class="sheet-scrim" data-close></div>
+  <div class="sheet-body">
+    <div class="sheet-head">
+      <h3 id="s-title">设置</h3>
+      <button class="icon-btn" data-close aria-label="关闭">✕</button>
+    </div>
+
+    <section class="s-sec">
+      <h4>平台账号 Cookie</h4>
+      <p class="muted s-intro">B 站贴了才能下高清；X 必须贴（不登录什么都看不到）；微博下载整个主页要扫码登录；抖音、小红书一般不用贴。只存在你这台 Mac 上。</p>
+      <div id="cookie-list"></div>
+      <details class="howto">
+        <summary>怎么复制 Cookie</summary>
+        <ol>
+          <li>用 Mac 的 Chrome 打开对应网站（bilibili.com、douyin.com、xiaohongshu.com、weibo.com）并登录。</li>
+          <li>页面上右键点「检查」（或按 <code>Option+⌘+I</code>），切到「网络 / Network」，刷新页面。</li>
+          <li>点最上面那条，在右边「请求标头 / Request Headers」里找到 <code>cookie:</code>，把后面的内容复制贴进来（带着 <code>cookie:</code> 也没关系）。</li>
+        </ol>
+        <p class="muted">Cookie 相当于你的登录状态，别发给别人；在网页上退出登录后会失效，重贴一次就行。</p>
+      </details>
+    </section>
+
+    <section class="s-sec" id="app-sec" hidden>
+      <h4>iPhone App（自动存相册）</h4>
+      <p class="muted s-intro">装上后，每次打开它，网站上下好的视频和图片会自动存进相册，不用一条条点。</p>
+      <ol class="howto-steps">
+        <li><a id="app-dl" class="btn small primary" href="/app/VideoGrab_no_sign.ipa" download>下载安装包</a> <span id="app-meta" class="muted"></span></li>
+        <li>在「文件」App 里找到它，用「全能签」打开，签名后安装。</li>
+        <li>打开 App，允许「添加到照片」，用这个网站的账号登录一次。</li>
+      </ol>
+    </section>
+
+    <section class="s-sec">
+      <h4>登录账号</h4>
+      <p id="acct-now" class="muted"></p>
+      <form id="acct-form" class="acct">
+        <label>用户名<input id="a-user" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+        <label id="a-cur-wrap">当前密码<input id="a-cur" type="password" autocomplete="current-password"></label>
+        <label><span id="a-pass-label">密码</span><input id="a-pass" type="password" autocomplete="new-password" placeholder="至少 8 位"></label>
+        <label>再输一遍<input id="a-pass2" type="password" autocomplete="new-password"></label>
+        <label class="check"><input id="a-show" type="checkbox"> 显示密码</label>
+        <p class="muted a-tip">iPhone 弹出「使用强密码」时，选「其他选项 → 选取自己的密码」，不然设进去的是一串随机字符，在 App 里登录会对不上。</p>
+        <div class="acct-row">
+          <button type="submit" class="btn primary">保存</button>
+          <span id="acct-msg" class="muted"></span>
+        </div>
+      </form>
+      <button id="logout" class="link-btn" type="button">退出登录</button>
+    </section>
+  </div>
+</aside>
+
+<div id="player" class="player" hidden>
+  <div class="player-scrim" data-close></div>
+  <video id="player-video" controls playsinline></video>
+  <button class="icon-btn player-x" data-close aria-label="关闭">✕</button>
+</div>
+
+<div id="gallery" class="gallery" hidden>
+  <div class="player-scrim" data-close></div>
+  <div class="g-body">
+    <div class="g-head"><span class="g-title"></span><button class="icon-btn" data-close aria-label="关闭">✕</button></div>
+    <div class="g-list"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "video-grab",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test tests/*.test.mjs" },
+  "dependencies": { "playwright-core": "1.64.1" }
+}
