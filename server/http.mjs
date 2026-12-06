@@ -18,7 +18,8 @@ const staticTypes = new Map([
 const mimeOf = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', heic: 'image/heic', avif: 'image/avif', mp4: 'video/mp4' };
 // 给手机的下载计划：每一份文件有几个备选地址，下载时带上这些请求头（B 站不带 Range 回 567）
 function phonePlan(plan) {
-  const headers = { 'User-Agent': desktopUA, Referer: plan.referer, Origin: new URL(plan.referer).origin, Range: 'bytes=0-' };
+  // 只有 B 站带 Range：iPhone 后台下载收到 206 会在最后一步报「无法创建文件」（-3000）把文件扔掉（12-06 抖音一直转圈就是这个）
+  const headers = { 'User-Agent': desktopUA, Referer: plan.referer, Origin: new URL(plan.referer).origin, ...(plan.platform === 'bilibili' ? { Range: 'bytes=0-' } : {}) };
   const urls = list => list.map(s => s.url);
   return {
     platform: plan.platform, id: plan.id, title: plan.title, author: plan.author, cover: plan.cover, referer: plan.referer,

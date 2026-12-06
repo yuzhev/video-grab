@@ -198,7 +198,8 @@ final class DirectDownloads: ObservableObject {
         Task { _ = try? await URLSession.shared.data(for: request) }
     }
 
-    func finished(_ desc: String, file: URL?, ok: Bool) {
+    // giveUp：换地址也没用的错（后台下载收到 206 存不下来，-3000），直接交给网站下
+    func finished(_ desc: String, file: URL?, ok: Bool, giveUp: Bool = false) {
         guard let (t, i) = locate(desc), tasks[t].items[i].file == nil, !tasks[t].items[i].failed else { if let file { try? FileManager.default.removeItem(at: file) }; return }
         let taskId = tasks[t].id
         if ok, let file {
@@ -207,7 +208,7 @@ final class DirectDownloads: ObservableObject {
             checkDone(taskId)
         } else {
             if let file { try? FileManager.default.removeItem(at: file) }
-            tasks[t].items[i].attempt += 1
+            tasks[t].items[i].attempt = giveUp ? tasks[t].items[i].urls.count : tasks[t].items[i].attempt + 1
             tasks[t].items[i].bytes = 0
             persist()
             launch(taskId: taskId, item: i)   // 换下一个地址；都不行会标失败
@@ -407,7 +408,7 @@ final class DirectDelegate: NSObject, URLSessionDownloadDelegate {
         let got = task.countOfBytesReceived
         Task { @MainActor in
             DirectDownloads.shared.logFailure(desc, url: url, code: code, type: "", size: got, error: text)
-            DirectDownloads.shared.finished(desc, file: nil, ok: false)
+            DirectDownloads.shared.finished(desc, file: nil, ok: false, giveUp: (error as NSError).code == NSURLErrorCannotCreateFile)
         }
     }
 
