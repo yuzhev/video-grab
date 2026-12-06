@@ -83,6 +83,35 @@ final class DirectDownloads: ObservableObject {
             tasks = saved
         }
         _ = session   // 把系统在后台替我们下完的接回来
+        Task { await recheck(coldStart: true) }
+    }
+
+    // 核对一遍：App 被关掉、更新、重装后，系统那边的下载会没了，但这里记的进度还在，提示就一直卡着（12-06 卡在 13%）。
+    // 没在下的重新下（地址过期了会一个个试完，最后交给网站下）；存相册存到一半被打断的，刚启动时重新收尾
+    // （切回前台时不碰「正在存」的，免得同一条存两遍）。
+    func recheck(coldStart: Bool = false) async {
+        let alive = Set(await session.allTasks.compactMap(\.taskDescription))
+        for task in tasks {
+            if task.finishing {
+                guard coldStart else { continue }
+                guard let t = tasks.firstIndex(where: { $0.id == task.id }) else { continue }
+                tasks[t].finishing = false
+                checkDone(task.id)
+                continue
+            }
+            for (i, item) in task.items.enumerated() where item.file == nil && !item.failed && !alive.contains("\(task.id)|\(i)") {
+                launch(taskId: task.id, item: i)
+            }
+        }
+    }
+
+    // 提示框上的「取消」：停掉所有手机直接下载，删掉下了一半的文件
+    func cancelAll() async {
+        for t in await session.allTasks { t.cancel() }
+        for task in tasks { for item in task.items { if let f = item.file { try? FileManager.default.removeItem(at: root.appendingPathComponent(f)) } } }
+        tasks = []
+        persist()
+        message = nil
     }
 
     var summary: String? {
@@ -155,7 +184,7 @@ final class DirectDownloads: ObservableObject {
     }
 
     func finished(_ desc: String, file: URL?, ok: Bool) {
-        guard let (t, i) = locate(desc) else { if let file { try? FileManager.default.removeItem(at: file) }; return }
+        guard let (t, i) = locate(desc), tasks[t].items[i].file == nil, !tasks[t].items[i].failed else { if let file { try? FileManager.default.removeItem(at: file) }; return }
         let taskId = tasks[t].id
         if ok, let file {
             tasks[t].items[i].file = file.lastPathComponent

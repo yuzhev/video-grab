@@ -44,7 +44,7 @@ struct VideoGrabApp: App {
         }
         .onChange(of: phase) { newPhase in
             // 一打开就存
-            if newPhase == .active { syncer.startTimer(); Task { await syncer.sync() } }
+            if newPhase == .active { syncer.startTimer(); Task { await syncer.sync() }; Task { await DirectDownloads.shared.recheck() } }
             if newPhase == .background { syncer.stopTimer(); VideoGrabApp.schedule() }
         }
     }

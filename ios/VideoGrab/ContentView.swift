@@ -38,6 +38,7 @@ struct ContentView: View {
                         Text(text).font(.footnote).lineLimit(2)
                         Spacer(minLength: 0)
                         if direct.summary == nil && !text.hasPrefix("正在") { Button("好") { direct.message = nil }.font(.footnote.bold()) }
+                        if direct.summary != nil { Button("取消") { Task { await direct.cancelAll() } }.font(.footnote.bold()) }
                     }
                 }
                 if syncer.busy || syncer.error != nil || syncer.flash != nil {
