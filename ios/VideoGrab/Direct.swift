@@ -163,7 +163,8 @@ final class DirectDownloads: ObservableObject {
     private func launch(taskId: String, item: Int) {
         guard let t = tasks.firstIndex(where: { $0.id == taskId }) else { return }
         let entry = tasks[t].items[item]
-        guard entry.attempt < entry.urls.count, let url = URL(string: entry.urls[entry.attempt]) else {
+        // 最多试 4 个地址（12-06：抖音给了 38 个，手机一个个下完又失败，进度看着一直在转圈），都不行就交给网站下
+        guard entry.attempt < min(entry.urls.count, 4), let url = URL(string: entry.urls[entry.attempt]) else {
             tasks[t].items[item].failed = true
             persist()
             checkDone(taskId)
@@ -181,6 +182,20 @@ final class DirectDownloads: ObservableObject {
         guard let (t, i) = locate(desc) else { return }
         tasks[t].items[i].bytes = written
         if total > 0 { tasks[t].items[i].total = total }
+    }
+
+    // 手机下失败了：把原因报给网站记进日志（12-06：Mac 上同样的地址都能下，手机上每个都失败，要看手机这边的原因）
+    func logFailure(_ desc: String, url: String?, code: Int, type: String, size: Int64, error: String?) {
+        guard let syncer, let (t, i) = locate(desc) else { return }
+        let task = tasks[t]
+        let body: [String: Any] = ["platform": task.plan.platform ?? "", "id": task.plan.id ?? "", "attempt": task.items[i].attempt,
+                                   "host": url.flatMap { URL(string: $0)?.host } ?? "", "code": code, "type": type, "size": size, "error": error ?? ""]
+        var request = URLRequest(url: syncer.baseURL.appendingPathComponent("api/phone-log"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("1", forHTTPHeaderField: "X-Video-Grab")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        Task { _ = try? await URLSession.shared.data(for: request) }
     }
 
     func finished(_ desc: String, file: URL?, ok: Bool) {
@@ -371,17 +386,29 @@ final class DirectDelegate: NSObject, URLSessionDownloadDelegate {
         let size = (try? FileManager.default.attributesOfItem(atPath: location.path)[.size] as? Int64) ?? 0
         let ok = (code == 200 || code == 206) && !type.contains("text/html") && !type.contains("application/json") && size > 64
         var kept: URL?
+        var moveError: String?
         if ok {
             let target = directDestination(for: desc)
-            if (try? FileManager.default.moveItem(at: location, to: target)) != nil { kept = target }
+            do { try FileManager.default.moveItem(at: location, to: target); kept = target } catch { moveError = "挪文件失败：\(error.localizedDescription)" }
         }
         let good = ok && kept != nil
-        Task { @MainActor in DirectDownloads.shared.finished(desc, file: kept, ok: good) }
+        let url = downloadTask.originalRequest?.url?.absoluteString
+        Task { @MainActor in
+            if !good { DirectDownloads.shared.logFailure(desc, url: url, code: code, type: type, size: size, error: moveError) }
+            DirectDownloads.shared.finished(desc, file: kept, ok: good)
+        }
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        guard error != nil, let desc = task.taskDescription else { return }
-        Task { @MainActor in DirectDownloads.shared.finished(desc, file: nil, ok: false) }
+        guard let error, let desc = task.taskDescription else { return }
+        let code = (task.response as? HTTPURLResponse)?.statusCode ?? 0
+        let url = task.originalRequest?.url?.absoluteString
+        let text = "\((error as NSError).domain) \((error as NSError).code) \(error.localizedDescription)"
+        let got = task.countOfBytesReceived
+        Task { @MainActor in
+            DirectDownloads.shared.logFailure(desc, url: url, code: code, type: "", size: got, error: text)
+            DirectDownloads.shared.finished(desc, file: nil, ok: false)
+        }
     }
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {

@@ -290,6 +290,13 @@ export function createHandler({ root, key, authEnabled, account, cookies, jobs, 
           throw error;
         }
       }
+      // App：手机直接下失败了，把原因记进日志（12-06 查手机上抖音地址一个个下完又失败）
+      if (route === 'phone-log' && segments.length === 2 && method === 'POST') {
+        const b = await readJson(request, 4096);
+        const t = v => String(v ?? '').replace(/[\x00-\x1f]/g, ' ').slice(0, 160);
+        console.log(`[手机下载失败] ${t(b?.platform)} ${t(b?.id)} 第 ${Number(b?.attempt) + 1 || '?'} 个地址 ${t(b?.host)}：状态 ${Number(b?.code) || 0}，类型 ${t(b?.type) || '无'}，收到 ${Number(b?.size) || 0} 字节${b?.error ? '，' + t(b.error) : ''}`);
+        return json(response, 200, { ok: true });
+      }
       // App：手机直接下好、存进相册了，记一条下载记录
       if (route === 'phone-done' && segments.length === 2 && method === 'POST') {
         const body = await readJson(request, 16 * 1024);
