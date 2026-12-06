@@ -1,10 +1,12 @@
-# 在 GitHub 的云端 Mac 上编出不签名的 IPA，在 Actions 页面下载，再用自己的签名工具安装。
+# 在 GitHub 的云端 Mac 上编出不签名的 IPA，放到 Releases 页面（每次一个新版本），再用自己的签名工具安装。
 name: build-ipa
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths: ['ios/**']
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-15
@@ -28,7 +30,11 @@ jobs:
           mkdir -p out/Payload
           cp -R build/Build/Products/Release-iphoneos/VideoGrab.app out/Payload/
           cd out && zip -qry VideoGrab_no_sign.ipa Payload
-      - uses: actions/upload-artifact@v4
-        with:
-          name: VideoGrab_no_sign
-          path: ios/out/VideoGrab_no_sign.ipa
+      - name: 放到 Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "app-${{ github.run_number }}" out/VideoGrab_no_sign.ipa \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" \
+            --title "iPhone App 第 ${{ github.run_number }} 版" \
+            --notes "不签名的安装包，用自己的签名工具签名后安装。编译前没改 ios/VideoGrab/Syncer.swift 里的网站地址时，App 打开的是示例地址，需要自己改了重新编。"

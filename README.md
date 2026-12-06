@@ -46,10 +46,12 @@ bin/video-grab link
 
 ## iPhone App
 
+[Releases](../../releases) 里有编好的不签名安装包。它打开的是示例地址，用来连你自己的网站时，要照下面改了地址重新编。
+
 1. 先把 `ios/VideoGrab/Syncer.swift` 里的 `https://video.example.com` 改成你自己网站的地址。
 2. 选一种编译方式：
    - 本机装 Xcode 和 xcodegen，运行 `bin/build-ios-app`，编好的不签名 IPA 放在网站上，App 里能直接更新。
-   - 推到 GitHub，Actions 会编出不签名的 IPA。
+   - 推到 GitHub，Actions 会编出不签名的 IPA，放到 Releases 页面。
 3. 用自己的签名工具安装。
 
 ## 测试
@@ -61,3 +63,5 @@ npm test
 ## 说明
 
 仅供个人备份自己有权保存的内容。请遵守各平台的用户协议和版权规定。
+
+代码用 [MIT 许可证](LICENSE)。
