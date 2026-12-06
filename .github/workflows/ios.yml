@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['ios/**']
+    paths: ['ios/**', '.github/workflows/ios.yml']
 permissions:
   contents: write
 jobs:
