@@ -89,10 +89,17 @@ export class DouyinLikes {
     // 插件只是来问「排了多少」的（空的一页）不算读了一页
     if (body.items?.length || body.end) {
       const ext = s.ext ?? (s.ext = { pages: 0, imported: 0, first: Date.now() });
-      Object.assign(ext, { pages: ext.pages + 1, imported: ext.imported + added, last: Date.now(), end: !!body.end });
+      // end 读完一次就一直留着：插件读完后再点「开始」会从头重读，那时交来的页不带 end，
+      // 以前会把它冲掉，进度又按抖音说的总数算、卡在 52%（12-06 本人截图）
+      Object.assign(ext, { pages: ext.pages + 1, imported: ext.imported + added, last: Date.now(), end: !!body.end || !!ext.end });
     }
     if (s.ext && Number.isFinite(body.totalHint) && body.totalHint > 0) s.ext.totalHint = Math.floor(body.totalHint);
     if (added) console.log(`[抖音喜欢] 插件交来 ${added} 条（已有 ${known} 条）`);
+    // 一整页都是已有的：每 20 页记一次读到哪个年月（作品号前 32 位是发布时间），看插件是不是在原地打转
+    else if (body.items?.length && s.ext && s.ext.pages % 20 === 0) {
+      const when = body.items.map(r => { try { return new Date(Number(BigInt(String(r.aweme_id)) >> 32n) * 1000).toISOString().slice(0, 7); } catch { return '?'; } });
+      console.log(`[抖音喜欢] 第 ${s.ext.pages} 页全是已有的（${known} 条），发布于 ${[...new Set(when)].join('、')}`);
+    }
     this.#saveSoon();
     if (added) this.#tick();
     const waiting = s.items.reduce((t, i) => t + (busyStates.includes(i.state) ? 1 : 0), 0);

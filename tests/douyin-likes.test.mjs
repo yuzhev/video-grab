@@ -71,6 +71,11 @@ test('抖音喜欢：插件交来的按顺序下、带着地址下；重复的�
     // 只是来问排了多少的不算一页
     await likes.importItems({ secUid, items: [] });
     assert.equal(likes.view.ext.pages, 2);
+    // 读完一次后，插件从头重读交来的页（不带 end）不能把「读完了」冲掉，不然进度又按抖音说的总数卡住
+    await likes.importItems({ secUid, items: [aweme(2)], end: true });
+    assert.equal(likes.view.ext.end, true);
+    await likes.importItems({ secUid, items: [aweme(1)] });
+    assert.equal(likes.view.ext.end, true, '重读时「读完了」被冲掉了：ext.end 要读完一次就一直留着');
   } finally {
     await likes.shutdown();
     await rm(dir, { recursive: true, force: true });
